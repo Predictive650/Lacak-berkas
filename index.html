@@ -9,18 +9,19 @@
 
     body {
       font-family: Arial, sans-serif;
-      max-width: 1300px;
-      margin: 30px auto;
-      padding: 0 16px;
+      max-width: 1400px;
+      margin: 20px auto;
+      padding: 0 12px;
       color: #222;
       background: #f5f7fa;
     }
 
-    h1 { color: #17365d; }
+    h1 { color: #17365d; font-size: clamp(20px, 4vw, 30px); }
+    h2 { font-size: clamp(17px, 3vw, 22px); margin-top: 0; }
 
     form, .panel {
       background: white;
-      padding: 18px;
+      padding: 16px;
       border-radius: 8px;
       margin-bottom: 20px;
       box-shadow: 0 2px 8px #00000012;
@@ -30,9 +31,10 @@
       padding: 10px;
       margin: 5px 4px 5px 0;
       font-size: 14px;
+      font-family: inherit;
     }
 
-    input { min-width: 200px; }
+    input, textarea { border: 1px solid #c5ccd6; border-radius: 4px; }
 
     button {
       border: 0;
@@ -45,7 +47,24 @@
     button:hover { background: #0d4f85; }
     button.hapus { background: #b42318; }
     button.excel { background: #16803c; }
+    button.abu { background: #667085; }
     button:disabled { background: #999; cursor: not-allowed; }
+
+    /* Grid form tambah berkas */
+    .grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px 12px;
+    }
+    .grid-form input, .grid-form textarea { width: 100%; margin: 0; }
+    .grid-form label {
+      display: block;
+      font-size: 12px;
+      color: #444;
+      margin-bottom: 3px;
+      font-weight: bold;
+    }
+    .grid-form .penuh { grid-column: 1 / -1; }
 
     .judul-daftar {
       display: flex;
@@ -56,7 +75,11 @@
       margin-bottom: 12px;
     }
 
-    #pencarian { min-width: 280px; }
+    .alat { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .alat input, .alat button { margin: 0; }
+    #pencarian { min-width: 260px; }
+
+    #pesan { min-height: 20px; margin-bottom: 10px; font-weight: bold; color: #17365d; }
 
     .tabel-wrapper { overflow-x: auto; }
 
@@ -67,34 +90,112 @@
     }
 
     th, td {
-      padding: 11px;
+      padding: 10px;
       border: 1px solid #ddd;
       text-align: left;
       vertical-align: top;
+      font-size: 14px;
     }
 
     th { background: #eaf0f6; }
 
+    td { word-break: break-word; overflow-wrap: anywhere; }
+    .kecil { font-size: 13px; margin-top: 3px; }
+    .lbl { font-weight: bold; color: #17365d; }
+
+    table { table-layout: auto; }
+    th:nth-child(1), td:nth-child(1) { width: 40px; }
+
     textarea {
-      width: 180px;
+      width: 100%;
+      min-width: 130px;
       min-height: 70px;
-      font: inherit;
       resize: vertical;
+      margin: 0;
     }
 
-    .pdf-input {
-      min-width: 220px;
-      max-width: 260px;
-    }
-
-    .pdf-link {
-      display: block;
-      margin-top: 6px;
-    }
+    .pdf-input { width: 100%; min-width: 0; max-width: 100%; margin: 0 0 4px; font-size: 12px; padding: 6px; }
 
     .selesai { color: #16803c; font-weight: bold; }
     .menunggu { color: #a15c00; font-weight: bold; }
-    .riwayat { font-size: 13px; margin-bottom: 4px; }
+
+    /* Riwayat tanda tangan (isi manual) */
+    .ttd-item { margin-bottom: 6px; }
+    .ttd-item label { display: block; font-size: 12px; font-weight: bold; color: #17365d; }
+    .ttd-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 4px;
+      min-width: 0;
+    }
+    .ttd-grid input { width: 100%; min-width: 0; margin: 0; padding: 6px; font-size: 12px; }
+    .ttd-box { min-width: 0; }
+    .ttd-waktu { font-size: 11px; color: #667085; min-height: 14px; margin-top: 2px; line-height: 1.2; }
+    .ttd-aksi { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .ttd-aksi button { margin: 0; flex: 1 1 120px; }
+    .btn-simpan-ttd { background: #16803c; }
+    .btn-simpan-ttd:hover { background: #106530; }
+    .btn-simpan-ttd.belum { background: #a15c00; }
+    .btn-selesai { background: #6941c6; }
+    .btn-selesai:hover { background: #53389e; }
+    .btn-selesai.batal { background: #667085; }
+
+    /* Dialog edit */
+    dialog {
+      border: 0;
+      border-radius: 10px;
+      padding: 18px;
+      width: min(680px, 94vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 30px #00000040;
+    }
+    dialog::backdrop { background: #00000066; }
+    dialog .grid-form { margin-bottom: 8px; }
+    .sub-judul { grid-column: 1 / -1; font-weight: bold; color: #17365d; margin-top: 6px; }
+
+    /* Tampilan HP & tablet: tabel menjadi kartu */
+    @media (max-width: 1024px) {
+      body { margin: 10px auto; padding: 0 8px; }
+
+      table, thead, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+
+      tr {
+        border: 1px solid #d6dde6;
+        border-radius: 8px;
+        margin-bottom: 14px;
+        padding: 6px 10px;
+        background: white;
+        box-shadow: 0 1px 4px #0000000f;
+      }
+
+      td {
+        border: 0;
+        border-bottom: 1px solid #eef1f5;
+        padding: 8px 2px;
+      }
+      td:last-child { border-bottom: 0; }
+
+      td::before {
+        content: attr(data-label);
+        display: block;
+        font-weight: bold;
+        font-size: 12px;
+        color: #17365d;
+        margin-bottom: 3px;
+      }
+
+      textarea { width: 100%; }
+      .pdf-input { width: 100%; max-width: none; min-width: 0; }
+      #pencarian { min-width: 0; width: 100%; }
+      .alat { width: 100%; }
+      .alat button { width: 100%; }
+
+      td[data-label="Aksi"] button { flex: 1 1 auto; }
+      td[data-label="Aksi"] { display: flex; flex-wrap: wrap; gap: 4px; }
+      td[data-label="Aksi"]::before { flex-basis: 100%; }
+    }
   </style>
 </head>
 <body>
@@ -103,17 +204,36 @@
   <form id="formBerkas">
     <h2>Tambah Berkas</h2>
 
-    <input id="nomor" placeholder="Nomor berkas" required>
-    <input id="nama" placeholder="Nama berkas" required>
-    <input id="vendor" placeholder="Nama vendor / PT" required>
-    <input
-      id="nominal"
-      type="number"
-      min="0"
-      step="1"
-      placeholder="Nominal berkas (Rp)"
-      required
-    >
+    <div class="grid-form">
+      <div>
+        <label for="nomor">Nomor berkas</label>
+        <input id="nomor" placeholder="Nomor berkas" required>
+      </div>
+      <div>
+        <label for="nama">Nama berkas</label>
+        <input id="nama" placeholder="Nama berkas" required>
+      </div>
+      <div>
+        <label for="vendor">Vendor / PT</label>
+        <input id="vendor" placeholder="Nama vendor / PT" required>
+      </div>
+      <div>
+        <label for="nominal">Nominal berkas (Rp)</label>
+        <input id="nominal" type="number" min="0" step="1" placeholder="Nominal berkas (Rp)" required>
+      </div>
+      <div>
+        <label for="tujuan">Tujuan surat</label>
+        <input id="tujuan" placeholder="Tujuan surat" required>
+      </div>
+      <div>
+        <label for="dari">Dari surat</label>
+        <input id="dari" placeholder="Dari surat" required>
+      </div>
+      <div class="penuh">
+        <label for="perihal">Perihal surat</label>
+        <input id="perihal" placeholder="Perihal surat" required>
+      </div>
+    </div>
 
     <button type="submit">Tambah Berkas</button>
   </form>
@@ -124,11 +244,11 @@
     <div class="judul-daftar">
       <h2>Daftar Berkas</h2>
 
-      <div>
+      <div class="alat">
         <input
           id="pencarian"
           type="search"
-          placeholder="Cari nomor, berkas, atau vendor..."
+          placeholder="Cari nomor, berkas, vendor, tujuan, perihal..."
           aria-label="Cari berkas"
         >
         <button type="button" class="excel" onclick="downloadExcel()">
@@ -141,11 +261,9 @@
       <table>
         <thead>
           <tr>
-            <th>No. Urut</th>
-            <th>Nomor Berkas</th>
-            <th>Nama Berkas</th>
-            <th>Vendor / PT</th>
-            <th>Nominal</th>
+            <th>No.</th>
+            <th>Berkas</th>
+            <th>Surat</th>
             <th>Status</th>
             <th>Riwayat Tanda Tangan</th>
             <th>PDF</th>
@@ -158,14 +276,54 @@
     </div>
   </section>
 
+  <!-- Dialog Edit -->
+  <dialog id="dialogEdit">
+    <form id="formEdit" method="dialog" style="box-shadow:none;padding:0;margin:0;">
+      <h2>Edit Berkas</h2>
+      <div class="grid-form">
+        <div>
+          <label for="eNomor">Nomor berkas</label>
+          <input id="eNomor" required>
+        </div>
+        <div>
+          <label for="eNama">Nama berkas</label>
+          <input id="eNama" required>
+        </div>
+        <div>
+          <label for="eVendor">Vendor / PT</label>
+          <input id="eVendor" required>
+        </div>
+        <div>
+          <label for="eNominal">Nominal berkas (Rp)</label>
+          <input id="eNominal" type="number" min="0" step="1" required>
+        </div>
+        <div>
+          <label for="eTujuan">Tujuan surat</label>
+          <input id="eTujuan">
+        </div>
+        <div>
+          <label for="eDari">Dari surat</label>
+          <input id="eDari">
+        </div>
+        <div class="penuh">
+          <label for="ePerihal">Perihal surat</label>
+          <input id="ePerihal">
+        </div>
+
+        <div class="sub-judul">Riwayat Tanda Tangan (waktu tercatat otomatis saat kotak diisi)</div>
+        <div id="eRiwayat" class="penuh ttd-grid"></div>
+      </div>
+
+      <button type="submit">Simpan</button>
+      <button type="button" class="abu" onclick="document.getElementById('dialogEdit').close()">Batal</button>
+    </form>
+  </dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
-  const tahapan = [
-    "Planner",
-    "Assistant Manager",
-    "Manager",
-    "Vice President"
-  ];
+  const JUMLAH_TTD = 11;
+  // Penanda "selesai" disimpan di kolom tahap yang sudah ada (tanpa kolom baru di Supabase)
+  const TAHAP_SELESAI = 99;
 
   const SUPABASE_URL = "https://jvchkjcxvpxvlhfnursa.supabase.co";
   const SUPABASE_KEY = "sb_publishable_3irxIfkPX5cviZE9uQLe8Q_DRtlOiLV";
@@ -173,6 +331,7 @@
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
   let berkas = [];
+  let indexEdit = -1;
 
   function dariDb(r) {
     return {
@@ -181,8 +340,12 @@
       nama: r.nama,
       vendor: r.vendor || "",
       nominal: Number(r.nominal) || 0,
+      tujuan: r.tujuan || "",
+      dari: r.dari || "",
+      perihal: r.perihal || "",
       tahap: Number(r.tahap) || 0,
-      riwayat: Array.isArray(r.riwayat) ? r.riwayat : [],
+      selesai: Number(r.tahap) === TAHAP_SELESAI,
+      riwayat: normalRiwayat(r.riwayat),
       note: r.note || "",
       pdfNama: r.pdf_nama || "",
       pdfPath: r.pdf_path || ""
@@ -202,10 +365,14 @@
     return true;
   }
 
+  // Escape teks untuk HTML biasa maupun atribut (termasuk tanda kutip)
   function aman(teks) {
-    const elemen = document.createElement("span");
-    elemen.textContent = String(teks ?? "");
-    return elemen.innerHTML;
+    return String(teks ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;")
+      .replaceAll("'", "&#39;");
   }
 
   function formatRupiah(nilai) {
@@ -222,6 +389,74 @@
     setTimeout(() => elemen.textContent = "", 3000);
   }
 
+  // Riwayat = 11 kotak isian manual (teks bebas, tanpa jabatan).
+  // Data lama (objek {nama, waktu}) dikonversi menjadi teks waktu saja.
+  // Tiap kotak = { isi, waktu }. Waktu terisi otomatis saat kotak diisi.
+  function normalRiwayat(arr) {
+    const sumber = Array.isArray(arr) ? arr : [];
+    const hasil = sumber.map(x => {
+      if (x && typeof x === "object") {
+        if ("isi" in x) return { isi: String(x.isi || ""), waktu: String(x.waktu || "") };
+        return { isi: String(x.waktu || ""), waktu: "" }; // format lama
+      }
+      return { isi: String(x ?? ""), waktu: "" };
+    });
+    while (hasil.length < JUMLAH_TTD) hasil.push({ isi: "", waktu: "" });
+    return hasil.slice(0, JUMLAH_TTD);
+  }
+
+  function jumlahTerisi(daftar) {
+    return daftar.filter(v => String(v.isi || "").trim() !== "").length;
+  }
+
+  function waktuSekarang() {
+    return new Date().toLocaleString("id-ID");
+  }
+
+  function kotakTtd(v, i, idAttr) {
+    return `
+      <div class="ttd-box" data-waktu="${aman(v.waktu)}">
+        <input type="text" ${idAttr} value="${aman(v.isi)}" placeholder="${i + 1}"
+               oninput="ttdInput(this)" aria-label="Kotak tanda tangan ${i + 1}">
+        <div class="ttd-waktu">${aman(v.waktu)}</div>
+      </div>`;
+  }
+
+  // Saat kotak diisi: waktu otomatis dicatat (sekali), saat dikosongkan: waktu dihapus
+  function ttdInput(el) {
+    const box = el.closest(".ttd-box");
+    if (el.value.trim()) {
+      if (!box.dataset.waktu) box.dataset.waktu = waktuSekarang();
+    } else {
+      box.dataset.waktu = "";
+    }
+    box.querySelector(".ttd-waktu").textContent = box.dataset.waktu;
+
+    const td = el.closest("td");
+    const tombol = td && td.querySelector(".btn-simpan-ttd");
+    if (tombol) {
+      tombol.classList.add("belum");
+      tombol.textContent = "Simpan Riwayat (belum tersimpan)";
+    }
+  }
+
+  function ambilRiwayat(wadah) {
+    return Array.from(wadah.querySelectorAll(".ttd-box")).map(box => {
+      const isi = box.querySelector("input").value.trim();
+      return { isi, waktu: isi ? (box.dataset.waktu || waktuSekarang()) : "" };
+    });
+  }
+
+  function statusHtml(item) {
+    return item.selesai
+      ? '<span class="selesai">Selesai</span>'
+      : '<span class="menunggu">Proses</span>';
+  }
+
+  function teksStatus(item) {
+    return item.selesai ? "Selesai" : "Proses";
+  }
+
   function render() {
     const tbody = document.getElementById("daftarBerkas");
     const kataKunci = document.getElementById("pencarian").value
@@ -235,6 +470,9 @@
           item.nomor,
           item.nama,
           item.vendor,
+          item.tujuan,
+          item.dari,
+          item.perihal,
           item.note
         ].join(" ").toLowerCase();
 
@@ -244,7 +482,7 @@
     if (hasil.length === 0) {
       tbody.innerHTML = `
         <tr>
-          <td colspan="10">
+          <td colspan="8">
             ${berkas.length ? "Berkas tidak ditemukan." : "Belum ada berkas."}
           </td>
         </tr>`;
@@ -252,23 +490,15 @@
     }
 
     tbody.innerHTML = hasil.map(({ item, index }) => {
-      const selesai = item.tahap >= tahapan.length;
+      const status = statusHtml(item);
 
-      const status = selesai
-        ? '<span class="selesai">Selesai</span>'
-        : `<span class="menunggu">Menunggu: ${aman(tahapan[item.tahap])}</span>`;
-
-      const riwayat = item.riwayat.length
-        ? item.riwayat.map(r => `
-            <div class="riwayat">
-              ${aman(r.nama)} — ${aman(r.waktu)}
-            </div>
-          `).join("")
-        : "Belum ada tanda tangan";
-
-      const tombolTtd = selesai
-        ? '<button disabled>Selesai</button>'
-        : `<button onclick="tandaTangan(${index})">Catat Tanda Tangan</button>`;
+      const riwayat = `<div class="ttd-grid">`
+        + item.riwayat.map((v, i) => kotakTtd(v, i, "")).join("")
+        + `</div>
+          <div class="ttd-aksi">
+            <button type="button" class="btn-simpan-ttd" onclick="simpanRiwayat(${index}, this)">Simpan Riwayat</button>
+            <button type="button" class="btn-selesai${item.selesai ? " batal" : ""}" onclick="tandaiSelesai(${index}, this)">${item.selesai ? "Batalkan Selesai" : "Selesai"}</button>
+          </div>`;
 
       const bagianPdf = item.pdfNama
         ? `
@@ -280,14 +510,21 @@
 
       return `
         <tr>
-          <td>${index + 1}</td>
-          <td>${aman(item.nomor)}</td>
-          <td>${aman(item.nama)}</td>
-          <td>${aman(item.vendor)}</td>
-          <td>${formatRupiah(item.nominal)}</td>
-          <td>${status}</td>
-          <td>${riwayat}</td>
-          <td>
+          <td data-label="No.">${index + 1}</td>
+          <td data-label="Berkas">
+            <div><b>${aman(item.nomor)}</b></div>
+            <div>${aman(item.nama)}</div>
+            <div class="kecil"><span class="lbl">Vendor:</span> ${aman(item.vendor)}</div>
+            <div class="kecil"><span class="lbl">Nominal:</span> ${formatRupiah(item.nominal)}</div>
+          </td>
+          <td data-label="Surat">
+            <div class="kecil"><span class="lbl">Tujuan:</span> ${aman(item.tujuan) || "-"}</div>
+            <div class="kecil"><span class="lbl">Dari:</span> ${aman(item.dari) || "-"}</div>
+            <div class="kecil"><span class="lbl">Perihal:</span> ${aman(item.perihal) || "-"}</div>
+          </td>
+          <td data-label="Status" id="status-${item.id}">${status}</td>
+          <td data-label="Riwayat Tanda Tangan">${riwayat}</td>
+          <td data-label="PDF">
             <input
               class="pdf-input"
               type="file"
@@ -297,12 +534,11 @@
             >
             ${bagianPdf}
           </td>
-          <td>
-            ${tombolTtd}
+          <td data-label="Aksi">
             <button onclick="editBerkas(${index})">Edit</button>
             <button class="hapus" onclick="hapusBerkas(${index})">Hapus</button>
           </td>
-          <td>
+          <td data-label="Note">
             <textarea
               placeholder="Tulis catatan..."
               onchange="simpanNote(${index}, this.value)"
@@ -319,13 +555,19 @@
     const nama = document.getElementById("nama").value.trim();
     const vendor = document.getElementById("vendor").value.trim();
     const nominal = Number(document.getElementById("nominal").value);
+    const tujuan = document.getElementById("tujuan").value.trim();
+    const dari = document.getElementById("dari").value.trim();
+    const perihal = document.getElementById("perihal").value.trim();
 
-    if (!nomor || !nama || !vendor || !Number.isFinite(nominal) || nominal < 0) {
+    if (!nomor || !nama || !vendor || !tujuan || !dari || !perihal ||
+        !Number.isFinite(nominal) || nominal < 0) {
       tampilkanPesan("Mohon isi semua data dengan benar.");
       return;
     }
 
-    const { error } = await db.from("berkas").insert({ nomor, nama, vendor, nominal });
+    const { error } = await db.from("berkas").insert({
+      nomor, nama, vendor, nominal, tujuan, dari, perihal
+    });
     if (error) { tampilkanPesan("Gagal menambah: " + error.message); return; }
 
     this.reset();
@@ -341,6 +583,53 @@
     if (await ubah(item, { note: nilai })) {
       item.note = nilai;
       tampilkanPesan("Catatan berhasil disimpan.");
+    }
+  }
+
+  // Simpan seluruh riwayat tanda tangan (diisi manual admin) saat tombol Simpan ditekan
+  async function simpanRiwayat(index, tombol) {
+    const item = berkas[index];
+    if (!item) return;
+
+    const wadah = tombol.closest("td").querySelector(".ttd-grid");
+    const riwayat = ambilRiwayat(wadah);
+    const tahap = item.selesai ? TAHAP_SELESAI : jumlahTerisi(riwayat);
+
+    tombol.disabled = true;
+    const ok = await ubah(item, { riwayat, tahap });
+    tombol.disabled = false;
+
+    if (ok) {
+      item.riwayat = riwayat;
+      item.tahap = tahap;
+      render();
+      tampilkanPesan("Riwayat tanda tangan berhasil disimpan.");
+    }
+  }
+
+  // Tandai berkas selesai (walau tanda tangan kurang dari 11), atau batalkan
+  async function tandaiSelesai(index, tombol) {
+    const item = berkas[index];
+    if (!item) return;
+
+    const selesaiBaru = !item.selesai;
+    const wadah = tombol.closest("td").querySelector(".ttd-grid");
+    const riwayat = ambilRiwayat(wadah);
+    const terisi = jumlahTerisi(riwayat);
+    const tahap = selesaiBaru ? TAHAP_SELESAI : terisi;
+
+    if (selesaiBaru && !confirm(`Tandai berkas ini selesai dengan ${terisi} tanda tangan?`)) return;
+
+    tombol.disabled = true;
+    const ok = await ubah(item, { riwayat, tahap });
+    tombol.disabled = false;
+
+    if (ok) {
+      item.riwayat = riwayat;
+      item.tahap = tahap;
+      item.selesai = selesaiBaru;
+      render();
+      tampilkanPesan(selesaiBaru ? "Berkas ditandai selesai." : "Status selesai dibatalkan.");
     }
   }
 
@@ -390,52 +679,58 @@
     }
   }
 
-  async function tandaTangan(index) {
-    const item = berkas[index];
-    if (!item || item.tahap >= tahapan.length) return;
-
-    const penandatangan = tahapan[item.tahap];
-    if (!confirm(`Catat tanda tangan untuk tahap ${penandatangan}?`)) return;
-
-    const riwayat = [...item.riwayat, {
-      nama: penandatangan,
-      waktu: new Date().toLocaleString("id-ID")
-    }];
-
-    if (await ubah(item, { riwayat, tahap: item.tahap + 1 })) {
-      item.riwayat = riwayat;
-      item.tahap++;
-      render();
-      tampilkanPesan(`Tanda tangan ${penandatangan} berhasil dicatat.`);
-    }
-  }
-
-  async function editBerkas(index) {
+  // ===== Edit (termasuk riwayat tanda tangan) =====
+  function editBerkas(index) {
     const item = berkas[index];
     if (!item) return;
+    indexEdit = index;
 
-    const nama = prompt("Nama berkas:", item.nama);
-    if (nama === null) return;
-    const vendor = prompt("Nama vendor / PT:", item.vendor);
-    if (vendor === null) return;
-    const nominalInput = prompt("Nominal berkas (Rp):", item.nominal);
-    if (nominalInput === null) return;
+    document.getElementById("eNomor").value = item.nomor;
+    document.getElementById("eNama").value = item.nama;
+    document.getElementById("eVendor").value = item.vendor;
+    document.getElementById("eNominal").value = item.nominal;
+    document.getElementById("eTujuan").value = item.tujuan;
+    document.getElementById("eDari").value = item.dari;
+    document.getElementById("ePerihal").value = item.perihal;
 
+    document.getElementById("eRiwayat").innerHTML =
+      item.riwayat.map((v, i) => kotakTtd(v, i, `id="eTtd${i}"`)).join("");
+
+    document.getElementById("dialogEdit").showModal();
+  }
+
+  document.getElementById("formEdit").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const item = berkas[indexEdit];
+    if (!item) return;
+
+    const nomor = document.getElementById("eNomor").value.trim();
+    const nama = document.getElementById("eNama").value.trim();
+    const vendor = document.getElementById("eVendor").value.trim();
+    const nominalInput = document.getElementById("eNominal").value.trim();
     const nominal = Number(nominalInput);
-    if (!nama.trim() || !vendor.trim() || nominalInput.trim() === "" ||
+    const tujuan = document.getElementById("eTujuan").value.trim();
+    const dari = document.getElementById("eDari").value.trim();
+    const perihal = document.getElementById("ePerihal").value.trim();
+
+    if (!nomor || !nama || !vendor || nominalInput === "" ||
         !Number.isFinite(nominal) || nominal < 0) {
-      tampilkanPesan("Nama, vendor, atau nominal tidak valid.");
+      tampilkanPesan("Nomor, nama, vendor, atau nominal tidak valid.");
       return;
     }
 
-    if (await ubah(item, { nama: nama.trim(), vendor: vendor.trim(), nominal })) {
-      item.nama = nama.trim();
-      item.vendor = vendor.trim();
-      item.nominal = nominal;
+    const riwayat = ambilRiwayat(document.getElementById("eRiwayat"));
+    const tahap = item.selesai ? TAHAP_SELESAI : jumlahTerisi(riwayat);
+
+    const kolom = { nomor, nama, vendor, nominal, tujuan, dari, perihal, riwayat, tahap };
+
+    if (await ubah(item, kolom)) {
+      Object.assign(item, { nomor, nama, vendor, nominal, tujuan, dari, perihal, riwayat, tahap });
+      document.getElementById("dialogEdit").close();
       render();
       tampilkanPesan("Data berkas berhasil diperbarui.");
     }
-  }
+  });
 
   async function hapusBerkas(index) {
     const item = berkas[index];
@@ -463,12 +758,11 @@
       .replaceAll('"', "&quot;");
 
     const baris = berkas.map((item, index) => {
-      const status = item.tahap >= tahapan.length
-        ? "Selesai"
-        : `Menunggu: ${tahapan[item.tahap]}`;
+      const status = teksStatus(item);
 
       const riwayat = item.riwayat
-        .map(r => `${r.nama} - ${r.waktu}`)
+        .map((v, i) => v.isi ? `${i + 1}. ${v.isi}${v.waktu ? " (" + v.waktu + ")" : ""}` : "")
+        .filter(Boolean)
         .join("\n");
 
       return `
@@ -476,6 +770,9 @@
           <td>${index + 1}</td>
           <td>${escapeHTML(item.nomor)}</td>
           <td>${escapeHTML(item.nama)}</td>
+          <td>${escapeHTML(item.tujuan)}</td>
+          <td>${escapeHTML(item.dari)}</td>
+          <td>${escapeHTML(item.perihal)}</td>
           <td>${escapeHTML(item.vendor)}</td>
           <td>${Number(item.nominal) || 0}</td>
           <td>${escapeHTML(status)}</td>
@@ -499,6 +796,9 @@
                 <th>No. Urut</th>
                 <th>Nomor Berkas</th>
                 <th>Nama Berkas</th>
+                <th>Tujuan Surat</th>
+                <th>Dari Surat</th>
+                <th>Perihal Surat</th>
                 <th>Vendor / PT</th>
                 <th>Nominal (Rp)</th>
                 <th>Status</th>
