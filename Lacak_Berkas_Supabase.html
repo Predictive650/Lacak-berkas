@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pelacakan Tanda Tangan Berkas</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 1300px;
+      margin: 30px auto;
+      padding: 0 16px;
+      color: #222;
+      background: #f5f7fa;
+    }
+
+    h1 { color: #17365d; }
+
+    form, .panel {
+      background: white;
+      padding: 18px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 8px #00000012;
+    }
+
+    input, button, textarea {
+      padding: 10px;
+      margin: 5px 4px 5px 0;
+      font-size: 14px;
+    }
+
+    input { min-width: 200px; }
+
+    button {
+      border: 0;
+      border-radius: 4px;
+      background: #1769aa;
+      color: white;
+      cursor: pointer;
+    }
+
+    button:hover { background: #0d4f85; }
+    button.hapus { background: #b42318; }
+    button.excel { background: #16803c; }
+    button:disabled { background: #999; cursor: not-allowed; }
+
+    .judul-daftar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    #pencarian { min-width: 280px; }
+
+    .tabel-wrapper { overflow-x: auto; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th, td {
+      padding: 11px;
+      border: 1px solid #ddd;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th { background: #eaf0f6; }
+
+    textarea {
+      width: 180px;
+      min-height: 70px;
+      font: inherit;
+      resize: vertical;
+    }
+
+    .pdf-input {
+      min-width: 220px;
+      max-width: 260px;
+    }
+
+    .pdf-link {
+      display: block;
+      margin-top: 6px;
+    }
+
+    .selesai { color: #16803c; font-weight: bold; }
+    .menunggu { color: #a15c00; font-weight: bold; }
+    .riwayat { font-size: 13px; margin-bottom: 4px; }
+  </style>
+</head>
+<body>
+  <h1>Pelacakan Tanda Tangan Berkas</h1>
+
+  <form id="formBerkas">
+    <h2>Tambah Berkas</h2>
+
+    <input id="nomor" placeholder="Nomor berkas" required>
+    <input id="nama" placeholder="Nama berkas" required>
+    <input id="vendor" placeholder="Nama vendor / PT" required>
+    <input
+      id="nominal"
+      type="number"
+      min="0"
+      step="1"
+      placeholder="Nominal berkas (Rp)"
+      required
+    >
+
+    <button type="submit">Tambah Berkas</button>
+  </form>
+
+  <div id="pesan" role="status"></div>
+
+  <section class="panel">
+    <div class="judul-daftar">
+      <h2>Daftar Berkas</h2>
+
+      <div>
+        <input
+          id="pencarian"
+          type="search"
+          placeholder="Cari nomor, berkas, atau vendor..."
+          aria-label="Cari berkas"
+        >
+        <button type="button" class="excel" onclick="downloadExcel()">
+          Download Excel
+        </button>
+      </div>
+    </div>
+
+    <div class="tabel-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>No. Urut</th>
+            <th>Nomor Berkas</th>
+            <th>Nama Berkas</th>
+            <th>Vendor / PT</th>
+            <th>Nominal</th>
+            <th>Status</th>
+            <th>Riwayat Tanda Tangan</th>
+            <th>PDF</th>
+            <th>Aksi</th>
+            <th>Note</th>
+          </tr>
+        </thead>
+        <tbody id="daftarBerkas"></tbody>
+      </table>
+    </div>
+  </section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const tahapan = [
+    "Planner",
+    "Assistant Manager",
+    "Manager",
+    "Vice President"
+  ];
+
+  const SUPABASE_URL = "https://jvchkjcxvpxvlhfnursa.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_3irxIfkPX5cviZE9uQLe8Q_DRtlOiLV";
+  const BUCKET = "pdf-berkas";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  let berkas = [];
+
+  function dariDb(r) {
+    return {
+      id: r.id,
+      nomor: r.nomor,
+      nama: r.nama,
+      vendor: r.vendor || "",
+      nominal: Number(r.nominal) || 0,
+      tahap: Number(r.tahap) || 0,
+      riwayat: Array.isArray(r.riwayat) ? r.riwayat : [],
+      note: r.note || "",
+      pdfNama: r.pdf_nama || "",
+      pdfPath: r.pdf_path || ""
+    };
+  }
+
+  async function muat() {
+    const { data, error } = await db.from("berkas").select("*").order("created_at");
+    if (error) { tampilkanPesan("Gagal memuat data: " + error.message); return; }
+    berkas = data.map(dariDb);
+    render();
+  }
+
+  async function ubah(item, kolom) {
+    const { error } = await db.from("berkas").update(kolom).eq("id", item.id);
+    if (error) { tampilkanPesan("Gagal menyimpan: " + error.message); return false; }
+    return true;
+  }
+
+  function aman(teks) {
+    const elemen = document.createElement("span");
+    elemen.textContent = String(teks ?? "");
+    return elemen.innerHTML;
+  }
+
+  function formatRupiah(nilai) {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    }).format(Number(nilai) || 0);
+  }
+
+  function tampilkanPesan(teks) {
+    const elemen = document.getElementById("pesan");
+    elemen.textContent = teks;
+    setTimeout(() => elemen.textContent = "", 3000);
+  }
+
+  function render() {
+    const tbody = document.getElementById("daftarBerkas");
+    const kataKunci = document.getElementById("pencarian").value
+      .trim()
+      .toLowerCase();
+
+    const hasil = berkas
+      .map((item, index) => ({ item, index }))
+      .filter(({ item }) => {
+        const teksCari = [
+          item.nomor,
+          item.nama,
+          item.vendor,
+          item.note
+        ].join(" ").toLowerCase();
+
+        return teksCari.includes(kataKunci);
+      });
+
+    if (hasil.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="10">
+            ${berkas.length ? "Berkas tidak ditemukan." : "Belum ada berkas."}
+          </td>
+        </tr>`;
+      return;
+    }
+
+    tbody.innerHTML = hasil.map(({ item, index }) => {
+      const selesai = item.tahap >= tahapan.length;
+
+      const status = selesai
+        ? '<span class="selesai">Selesai</span>'
+        : `<span class="menunggu">Menunggu: ${aman(tahapan[item.tahap])}</span>`;
+
+      const riwayat = item.riwayat.length
+        ? item.riwayat.map(r => `
+            <div class="riwayat">
+              ${aman(r.nama)} — ${aman(r.waktu)}
+            </div>
+          `).join("")
+        : "Belum ada tanda tangan";
+
+      const tombolTtd = selesai
+        ? '<button disabled>Selesai</button>'
+        : `<button onclick="tandaTangan(${index})">Catat Tanda Tangan</button>`;
+
+      const bagianPdf = item.pdfNama
+        ? `
+          <div>${aman(item.pdfNama)}</div>
+          <button type="button" onclick="bukaPdf(${index})">Buka PDF</button>
+          <button type="button" class="hapus" onclick="hapusPdfBerkas(${index})">Hapus PDF</button>
+        `
+        : "<div>Belum ada PDF</div>";
+
+      return `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${aman(item.nomor)}</td>
+          <td>${aman(item.nama)}</td>
+          <td>${aman(item.vendor)}</td>
+          <td>${formatRupiah(item.nominal)}</td>
+          <td>${status}</td>
+          <td>${riwayat}</td>
+          <td>
+            <input
+              class="pdf-input"
+              type="file"
+              accept="application/pdf,.pdf"
+              onchange="unggahPDF(${index}, this.files[0])"
+              aria-label="Pilih PDF untuk ${aman(item.nama)}"
+            >
+            ${bagianPdf}
+          </td>
+          <td>
+            ${tombolTtd}
+            <button onclick="editBerkas(${index})">Edit</button>
+            <button class="hapus" onclick="hapusBerkas(${index})">Hapus</button>
+          </td>
+          <td>
+            <textarea
+              placeholder="Tulis catatan..."
+              onchange="simpanNote(${index}, this.value)"
+            >${aman(item.note)}</textarea>
+          </td>
+        </tr>`;
+    }).join("");
+  }
+
+  document.getElementById("formBerkas").addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const nomor = document.getElementById("nomor").value.trim();
+    const nama = document.getElementById("nama").value.trim();
+    const vendor = document.getElementById("vendor").value.trim();
+    const nominal = Number(document.getElementById("nominal").value);
+
+    if (!nomor || !nama || !vendor || !Number.isFinite(nominal) || nominal < 0) {
+      tampilkanPesan("Mohon isi semua data dengan benar.");
+      return;
+    }
+
+    const { error } = await db.from("berkas").insert({ nomor, nama, vendor, nominal });
+    if (error) { tampilkanPesan("Gagal menambah: " + error.message); return; }
+
+    this.reset();
+    await muat();
+    tampilkanPesan("Berkas berhasil ditambahkan.");
+  });
+
+  document.getElementById("pencarian").addEventListener("input", render);
+
+  async function simpanNote(index, nilai) {
+    const item = berkas[index];
+    if (!item) return;
+    if (await ubah(item, { note: nilai })) {
+      item.note = nilai;
+      tampilkanPesan("Catatan berhasil disimpan.");
+    }
+  }
+
+  async function unggahPDF(index, file) {
+    const item = berkas[index];
+    if (!file || !item) return;
+
+    if (file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      tampilkanPesan("Silakan pilih file PDF.");
+      render();
+      return;
+    }
+
+    const path = `${item.id}/${Date.now()}.pdf`;
+    const { error } = await db.storage.from(BUCKET)
+      .upload(path, file, { contentType: "application/pdf" });
+    if (error) { tampilkanPesan("PDF gagal diunggah: " + error.message); return; }
+
+    const lama = item.pdfPath;
+    if (await ubah(item, { pdf_nama: file.name, pdf_path: path })) {
+      if (lama) await db.storage.from(BUCKET).remove([lama]);
+      item.pdfNama = file.name;
+      item.pdfPath = path;
+      render();
+      tampilkanPesan("PDF berhasil disimpan.");
+    }
+  }
+
+  function bukaPdf(index) {
+    const item = berkas[index];
+    if (!item || !item.pdfPath) return;
+    const { data } = db.storage.from(BUCKET).getPublicUrl(item.pdfPath);
+    window.open(data.publicUrl, "_blank");
+  }
+
+  async function hapusPdfBerkas(index) {
+    const item = berkas[index];
+    if (!item || !item.pdfPath) return;
+    if (!confirm("Yakin ingin menghapus PDF ini?")) return;
+
+    await db.storage.from(BUCKET).remove([item.pdfPath]);
+    if (await ubah(item, { pdf_nama: "", pdf_path: "" })) {
+      item.pdfNama = "";
+      item.pdfPath = "";
+      render();
+      tampilkanPesan("PDF berhasil dihapus.");
+    }
+  }
+
+  async function tandaTangan(index) {
+    const item = berkas[index];
+    if (!item || item.tahap >= tahapan.length) return;
+
+    const penandatangan = tahapan[item.tahap];
+    if (!confirm(`Catat tanda tangan untuk tahap ${penandatangan}?`)) return;
+
+    const riwayat = [...item.riwayat, {
+      nama: penandatangan,
+      waktu: new Date().toLocaleString("id-ID")
+    }];
+
+    if (await ubah(item, { riwayat, tahap: item.tahap + 1 })) {
+      item.riwayat = riwayat;
+      item.tahap++;
+      render();
+      tampilkanPesan(`Tanda tangan ${penandatangan} berhasil dicatat.`);
+    }
+  }
+
+  async function editBerkas(index) {
+    const item = berkas[index];
+    if (!item) return;
+
+    const nama = prompt("Nama berkas:", item.nama);
+    if (nama === null) return;
+    const vendor = prompt("Nama vendor / PT:", item.vendor);
+    if (vendor === null) return;
+    const nominalInput = prompt("Nominal berkas (Rp):", item.nominal);
+    if (nominalInput === null) return;
+
+    const nominal = Number(nominalInput);
+    if (!nama.trim() || !vendor.trim() || nominalInput.trim() === "" ||
+        !Number.isFinite(nominal) || nominal < 0) {
+      tampilkanPesan("Nama, vendor, atau nominal tidak valid.");
+      return;
+    }
+
+    if (await ubah(item, { nama: nama.trim(), vendor: vendor.trim(), nominal })) {
+      item.nama = nama.trim();
+      item.vendor = vendor.trim();
+      item.nominal = nominal;
+      render();
+      tampilkanPesan("Data berkas berhasil diperbarui.");
+    }
+  }
+
+  async function hapusBerkas(index) {
+    const item = berkas[index];
+    if (!item) return;
+    if (!confirm("Yakin ingin menghapus berkas ini?")) return;
+
+    if (item.pdfPath) await db.storage.from(BUCKET).remove([item.pdfPath]);
+    const { error } = await db.from("berkas").delete().eq("id", item.id);
+    if (error) { tampilkanPesan("Gagal menghapus: " + error.message); return; }
+
+    await muat();
+    tampilkanPesan("Berkas berhasil dihapus.");
+  }
+
+  function downloadExcel() {
+    if (berkas.length === 0) {
+      tampilkanPesan("Belum ada data untuk diunduh.");
+      return;
+    }
+
+    const escapeHTML = nilai => String(nilai ?? "")
+      .replaceAll("&", "&amp;")
+      .replaceAll("<", "&lt;")
+      .replaceAll(">", "&gt;")
+      .replaceAll('"', "&quot;");
+
+    const baris = berkas.map((item, index) => {
+      const status = item.tahap >= tahapan.length
+        ? "Selesai"
+        : `Menunggu: ${tahapan[item.tahap]}`;
+
+      const riwayat = item.riwayat
+        .map(r => `${r.nama} - ${r.waktu}`)
+        .join("\n");
+
+      return `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${escapeHTML(item.nomor)}</td>
+          <td>${escapeHTML(item.nama)}</td>
+          <td>${escapeHTML(item.vendor)}</td>
+          <td>${Number(item.nominal) || 0}</td>
+          <td>${escapeHTML(status)}</td>
+          <td>${escapeHTML(riwayat)}</td>
+          <td>${escapeHTML(item.pdfNama || "")}</td>
+          <td>${escapeHTML(item.note)}</td>
+        </tr>`;
+    }).join("");
+
+    const isiExcel = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office"
+            xmlns:x="urn:schemas-microsoft-com:office:excel"
+            xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8">
+        </head>
+        <body>
+          <table border="1">
+            <thead>
+              <tr>
+                <th>No. Urut</th>
+                <th>Nomor Berkas</th>
+                <th>Nama Berkas</th>
+                <th>Vendor / PT</th>
+                <th>Nominal (Rp)</th>
+                <th>Status</th>
+                <th>Riwayat Tanda Tangan</th>
+                <th>Nama PDF</th>
+                <th>Note</th>
+              </tr>
+            </thead>
+            <tbody>${baris}</tbody>
+          </table>
+        </body>
+      </html>`;
+
+    const blob = new Blob(["\ufeff", isiExcel], {
+      type: "application/vnd.ms-excel;charset=utf-8;"
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = "daftar-berkas.xls";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  muat();
+</script>
+</body>
+</html>
